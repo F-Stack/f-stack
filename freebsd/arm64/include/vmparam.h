@@ -260,6 +260,7 @@
     (va) < (dmap_max_addr))
 
 #define	PMAP_HAS_DMAP	1
+#ifndef FSTACK
 #define	PHYS_TO_DMAP(pa)						\
 ({									\
 	KASSERT(PHYS_IN_DMAP_RANGE(pa),					\
@@ -275,6 +276,14 @@
 	    (vm_offset_t)(va)));					\
 	((va) - DMAP_MIN_ADDRESS) + dmap_phys_base;			\
 })
+#else /* FSTACK */
+/*
+ * F-Stack has no direct map: a "physical" address is the user-space virtual
+ * address, as on amd64, where PHYS_TO_DMAP() ORs in a zeroed kva_layout.
+ */
+#define	PHYS_TO_DMAP(pa)	((vm_offset_t)(pa))
+#define	DMAP_TO_PHYS(va)	((vm_paddr_t)(va))
+#endif /* !FSTACK */
 
 #define	VM_MIN_USER_ADDRESS	(0x0000000000000000UL)
 #define	VM_MAX_USER_ADDRESS	(0x0001000000000000UL)

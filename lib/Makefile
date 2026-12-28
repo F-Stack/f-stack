@@ -406,16 +406,6 @@ KERN_MHEADERS+=		\
 KERN_MSRCS+=		\
 	linker_if.m
 
-ifeq (${MACHINE_CPUARCH},arm64)
-LIBKERN_SRCS+=		 \
-	bcd.c		 \
-	inet_ntoa.c	 \
-	jenkins_hash.c   \
-	strlcpy.c	 \
-	strnlen.c        \
-	fls.c		 \
-	flsl.c
-else
 LIBKERN_SRCS+=		 \
 	bcd.c		 \
 	gsb_crc32.c	 \
@@ -423,7 +413,6 @@ LIBKERN_SRCS+=		 \
 	jenkins_hash.c   \
 	strlcpy.c	 \
 	strnlen.c
-endif
 
 
 MACHINE_SRCS+=		 \

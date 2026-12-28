@@ -256,7 +256,14 @@ void ktrexterr(struct thread *td)
     
 }
 
+#if defined(__amd64__)
 struct kva_layout_s kva_layout = {0};
+#endif
+
+#if defined(__aarch64__)
+/* Set from the CPU ID registers in the kernel; false selects the LL/SC atomics, valid on every ARMv8. */
+_Bool lse_supported = 0;
+#endif
 
 MALLOC_DEFINE(M_NVLIST, "nvlist", "kernel nvlist");
 
