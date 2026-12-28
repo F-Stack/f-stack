@@ -40,6 +40,16 @@ typedef int (*pcpu_bp_harden)(void);
 typedef int (*pcpu_ssbd)(int);
 struct debug_monitor_state;
 
+#ifdef FSTACK
+/* lib/include/machine/pcpu.h reaches the pcpu through pc_prvspace. */
+#define	PCPU_MD_FIELDS_FSTACK						\
+	struct pcpu *pc_prvspace;	/* Self-reference */		\
+	char __pad[189]
+#else
+#define	PCPU_MD_FIELDS_FSTACK						\
+	char __pad[197]
+#endif
+
 #define	PCPU_MD_FIELDS							\
 	u_int	pc_acpi_id;	/* ACPI CPU id */			\
 	u_int	pc_midr;	/* stored MIDR value */			\
@@ -50,13 +60,18 @@ struct debug_monitor_state;
 	struct pmap *pc_curvmpmap;					\
 	uint64_t pc_mpidr;						\
 	u_int	pc_bcast_tlbi_workaround;				\
-	char __pad[197]
+	PCPU_MD_FIELDS_FSTACK
 
 #ifdef _KERNEL
 
 struct pcb;
 struct pcpu;
 
+#ifndef FSTACK
+/*
+ * F-Stack runs in user space, where x18 is not reserved, and keeps pcpup in a
+ * thread-local variable (lib/include/machine/pcpu.h).
+ */
 register struct pcpu *pcpup __asm ("x18");
 
 static inline struct pcpu *
@@ -78,9 +93,7 @@ get_curthread(void)
 }
 
 #define	curthread get_curthread()
-#ifdef FSTACK
-#undef	curthread
-#endif
+#endif /* !FSTACK */
 
 #define	PCPU_GET(member)	(pcpup->pc_ ## member)
 #define	PCPU_ADD(member, value)	(pcpup->pc_ ## member += (value))
