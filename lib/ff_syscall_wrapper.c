@@ -1605,6 +1605,12 @@ ff_fcntl(int fd, int cmd, ...)
 
     cmd = linux2freebsd_fcntl(cmd, &argp);
 
+    /*
+     * kern_fcntl() sets td_retval[0] only for commands that return a value
+     * (F_GETFL, F_DUPFD, ...); for F_SETFD, F_SETFL, etc. it relies on the
+     * syscall entry having zeroed it, as cpu_fetch_syscall_args() does.
+     */
+    curthread->td_retval[0] = 0;
     if ((rc = kern_fcntl(curthread, fd, cmd, argp)))
         goto kern_fail;
     rc = freebsd2linux_fcntl(cmd, curthread->td_retval[0]);
@@ -2048,6 +2054,11 @@ ff_kevent_do_each(int kq, const struct kevent *changelist, int nchanges,
         kevent_copyin
     };
 
+    /*
+     * kqueue_kevent() returns without setting td_retval[0] when a change
+     * carries EV_RECEIPT and nevents is 0; the syscall entry zeroes it.
+     */
+    curthread->td_retval[0] = 0;
     if ((rc = kern_kevent(curthread, kq, nchanges, nevents, &k_ops,
             &ts)))
         goto kern_fail;
